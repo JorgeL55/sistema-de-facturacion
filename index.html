@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Sistema de Facturación - Panel</title>
+
+  <!-- ===== CSS integrado ===== -->
+  <style>
+    :root{
+      --primary:#2c3e50;
+      --accent:#007bff;
+      --card:#ffffff;
+      --bg:#f5f7fb;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,Segoe UI,Roboto,Arial; margin:0; background:var(--bg); color:#222;}
+    header{background:var(--primary); color:#fff; padding:16px 12px; text-align:center;}
+    header h1{margin:0; font-size:20px;}
+    nav{background:#24415f; padding:10px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;}
+    nav button{background:transparent; border:0; color:#fff; padding:8px 12px; cursor:pointer; font-weight:600; border-radius:6px;}
+    nav button.active, nav button:hover{background:rgba(255,255,255,0.08);}
+    main{max-width:1100px; margin:20px auto; padding:0 12px;}
+    .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-bottom:16px;}
+    .card{background:var(--card); padding:16px; border-radius:8px; box-shadow:0 6px 18px rgba(28,40,60,0.06);}
+    h2{margin:0 0 12px 0; color:var(--primary);}
+    form{display:grid; gap:8px;}
+    input,select,textarea{padding:8px;border:1px solid #d7dbe6;border-radius:6px;font-size:14px;}
+    button{background:var(--accent); color:#fff; padding:10px 12px; border:0; border-radius:8px; cursor:pointer;}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+    table{width:100%; border-collapse:collapse; margin-top:10px; font-size:14px;}
+    th,td{padding:10px;border-bottom:1px solid #eee;text-align:left;}
+    th{background:var(--primary); color:#fff;}
+    .small{font-size:13px;color:#666}
+    .flex{display:flex;gap:8px;align-items:center}
+    .right{text-align:right}
+    .hidden{display:none}
+    footer{margin:30px 0 60px 0; text-align:center; color:#666}
+    @media (max-width:700px){
+      nav{padding:8px}
+      .cards{grid-template-columns:1fr}
+    }
+    .badge{background:#eef6ff;color:#0666d8;padding:4px 8px;border-radius:999px;font-weight:600;font-size:12px}
+    .danger{background:#ffdede;color:#b00;padding:6px 10px;border-radius:6px;border:1px solid #f3bdbd}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚖️ Sistema de Facturación y Ventas — Panel</h1>
+  </header>
+
+  <nav id="nav">
+    <button class="active" data-section="dashboard">Inicio</button>
+    <button data-section="productos">Productos</button>
+    <button data-section="clientes">Clientes</button>
+    <button data-section="ventas">Ventas</button>
+    <button data-section="reportes">Reportes</button>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="card-section card">
+      <h2>Panel</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>Productos</h3>
+          <p class="small">Administra tu catálogo de productos y stock.</p>
+          <p><span id="countProductos" class="badge">0</span></p>
+        </div>
+        <div class="card">
+          <h3>Clientes</h3>
+          <p class="small">Gestiona clientes y sus datos de contacto.</p>
+          <p><span id="countClientes" class="badge">0</span></p>
+        </div>
+        <div class="card">
+          <h3>Ventas</h3>
+          <p class="small">Realiza ventas y genera facturas.</p>
+          <p><span id="countFacturas" class="badge">0</span></p>
+        </div>
+        <div class="card">
+          <h3>Modo de datos</h3>
+          <p class="small" id="modoDatos">Detectando...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUCTOS -->
+    <section id="productos" class="card-section hidden card">
+      <h2>Productos</h2>
+      <div class="card">
+        <form id="formProducto">
+          <input name="id" type="hidden">
+          <input name="codigo" placeholder="Código (ej: P001)" required>
+          <input name="nombre" placeholder="Nombre" required>
+          <input name="descripcion" placeholder="Descripción">
+          <input name="precio" type="number" step="0.01" placeholder="Precio" required>
+          <input name="stock" type="number" placeholder="Stock" required>
+          <div class="flex">
+            <button type="submit">Guardar Producto</button>
+            <button type="button" id="btnLimpiarProducto" class="ghost">Limpiar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Listado de Productos</h3>
+        <table id="tablaProductos">
+          <thead><tr><th>ID</th><th>Código</th><th>Nombre</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section id="clientes" class="card-section hidden card">
+      <h2>Clientes</h2>
+      <div class="card">
+        <form id="formCliente">
+          <input name="id" type="hidden">
+          <input name="nombre" placeholder="Nombre o Razón social" required>
+          <input name="ruc" placeholder="RUC / CI">
+          <input name="telefono" placeholder="Teléfono">
+          <input name="email" placeholder="Email">
+          <input name="direccion" placeholder="Dirección">
+          <div class="flex">
+            <button type="submit">Guardar Cliente</button>
+            <button type="button" id="btnLimpiarCliente" class="ghost">Limpiar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Listado de Clientes</h3>
+        <table id="tablaClientes">
+          <thead><tr><th>ID</th><th>Nombre</th><th>RUC</th><th>Tel</th><th>Acciones</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VENTAS -->
+    <section id="ventas" class="card-section hidden card">
+      <h2>Registrar Venta / Factura</h2>
+      <div class="card">
+        <form id="formVenta">
+          <label>Cliente</label>
+          <select id="selCliente"><option value="">Consumidor Final</option></select>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <select id="selProducto" style="flex:1"><option value="">Cargando productos...</option></select>
+            <input id="cantidad" type="number" min="1" value="1" style="width:100px" />
+            <button id="btnAgregarCarrito" type="button">Agregar</button>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <h4>Carrito</h4>
+            <table id="tablaCarrito">
+              <thead><tr><th>Producto</th><th>Cant</th><th>PU</th><th>Subtotal</th><th>Acc</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="right"><strong>Total: Bs <span id="totalVenta">0.00</span></strong></p>
+            <div class="flex">
+              <button type="submit">Finalizar y Generar Factura</button>
+              <button type="button" id="btnVaciarCarrito" class="ghost">Vaciar Carrito</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Últimas facturas (local)</h3>
+        <table id="tablaFacturas">
+          <thead><tr><th>ID</th><th>Número</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Acc</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REPORTES -->
+    <section id="reportes" class="card-section hidden card">
+      <h2>Reportes</h2>
+      <div class="card">
+        <h3>Ventas por fecha</h3>
+        Desde: <input id="rDesde" type="date"> Hasta: <input id="rHasta" type="date">
+        <button id="btnGenerarVentas" style="margin-top:8px">Generar</button>
+        <div id="repVentas" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Top productos vendidos</h3>
+        <button id="btnTopProd">Cargar Top</button>
+        <div id="topProductos" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <small>© 2025 · Sistema de Facturación — Single file demo</small>
+  </footer>
+
+  <!-- ===== JavaScript integrado ===== -->
+  <script>
+  (function(){
+    // --- Config / estado ---
+    let modoBackend = false; // detecta si hay backend /api
+    const state = {
+      productos: [],
+      clientes: [],
+      facturas: [], // local invoices if no backend
+      carrito: []
+    };
+
+    // utilidades
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const formatMoney = v => parseFloat(v || 0).toFixed(2);
+
+    // --- Inicialización: detectar backend ---
+    async function detectBackend(){
+      try {
+        const res = await fetch('/api/productos', {method:'GET'});
+        if (res.ok) {
+          modoBackend = true;
+          $('#modoDatos').innerText = 'Modo: Backend (APIs activas)';
+        } else throw new Error('no ok');
+      } catch (e) {
+        modoBackend = false;
+        $('#modoDatos').innerText = 'Modo: Offline (localStorage)';
+      }
+    }
+
+    // --- Cargar datos (backend o local) ---
+    async function cargarDatos(){
+      if (modoBackend) {
+        // productos
+        const p = await fetch('/api/productos').then(r=>r.json());
+        const c = await fetch('/api/clientes').then(r=>r.json());
+        const f = await fetch('/api/facturas').then(r=>r.json()).catch(()=>[]);
+        state.productos = p || [];
+        state.clientes = c || [];
+        state.facturas = f || [];
+        saveToLocal('productos', state.productos); // cache
+        saveToLocal('clientes', state.clientes);
+        saveToLocal('facturas', state.facturas);
+      } else {
+        state.productos = loadFromLocal('productos') || [];
+        state.clientes = loadFromLocal('clientes') || [];
+        state.facturas = loadFromLocal('facturas') || [];
+      }
+      renderAllCounts();
+      renderProductosTable();
+      renderClientesTable();
+      renderSelects();
+      renderFacturasTable();
+    }
+
+    // --- LocalStorage helpers ---
+    function saveToLocal(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+    function loadFromLocal(key){ try { return JSON.parse(localStorage.getItem(key)); } catch(e){ return null; } }
+
+    // --- Navigation ---
+    $$('#nav button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        $$('#nav button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const section = btn.dataset.section;
+        $$('.card-section').forEach(s=> s.classList.add('hidden'));
+        document.getElementById(section).classList.remove('hidden');
+      });
+    });
+
+    // --- PRODUCTOS: CRUD (usa backend si hay) ---
+    const formProducto = $('#formProducto');
+    formProducto.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(formProducto);
+      const body = Object.fromEntries(fd.entries());
+      if (body.id) {
+        // update
+        if (modoBackend) {
+          await fetch('/api/productos/' + body.id, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        } else {
+          const idx = state.productos.findIndex(x=>x.id==body.id);
+          if (idx>=0) state.productos[idx] = {...state.productos[idx], ...body, precio: parseFloat(body.precio), stock: parseInt(body.stock)};
+          saveToLocal('productos', state.productos);
+        }
+      } else {
+        // create
+        if (modoBackend) {
+          await fetch('/api/productos', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        } else {
+          const newId = Date.now();
+          state.productos.unshift({ id:newId, ...body, precio: parseFloat(body.precio), stock: parseInt(body.stock) });
+          saveToLocal('productos', state.productos);
+        }
+      }
+      formProducto.reset();
+      await cargarDatos();
+    });
+
+    $('#btnLimpiarProducto').addEventListener('click', ()=> formProducto.reset());
+
+    async function editarProducto(id){
+      let p;
+      if (modoBackend) {
+        const res = await fetch('/api/productos');
+        const list = await res.json();
+        p = list.find(x=>x.id==id);
+      } else {
+        p = state.productos.find(x=>x.id==id);
+      }
+      if (!p) return alert('Producto no encontrado');
+      formProducto.id.value = p.id;
+      formProducto.codigo.value = p.codigo || '';
+      formProducto.nombre.value = p.nombre || '';
+      formProducto.descripcion.value = p.descripcion || '';
+      formProducto.precio.value = p.precio || 0;
+      formProducto.stock.value = p.stock || 0;
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    async function eliminarProducto(id){
+      if (!confirm('Eliminar producto?')) return;
+      if (modoBackend) {
+        await fetch('/api/productos/' + id, { method:'DELETE' });
+      } else {
+        state.productos = state.productos.filter(p=>p.id!=id);
+        saveToLocal('productos', state.productos);
+      }
+      await cargarDatos();
+    }
+
+    function renderProductosTable(){
+      const tbody = $('#tablaProductos tbody');
+      tbody.innerHTML = '';
+      state.productos.forEach(p=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${p.id}</td><td>${p.codigo||''}</td><td>${p.nombre}</td><td>Bs ${formatMoney(p.precio)}</td><td>${p.stock}</td>
+          <td class="flex">
+            <button onclick="(function(){window.app.editarProducto(${p.id})})()">Editar</button>
+            <button style="background:#e74c3c;color:#fff;border-radius:6px;padding:6px 8px;margin-left:6px" onclick="(function(){window.app.eliminarProducto(${p.id})})()">Eliminar</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+      $('#countProductos').innerText = String(state.productos.length);
+    }
+
+    // expose for inline onclick
+    window.app = window.app || {};
+    window.app.editarProducto = editarProducto;
+    window.app.eliminarProducto = eliminarProducto;
+
+    // --- CLIENTES CRUD ---
+    const formCliente = $('#formCliente');
+    formCliente.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(formCliente).entries());
+      if (body.id) {
+        if (modoBackend) {
+          await fetch('/api/clientes/' + body.id, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        } else {
+          const idx = state.clientes.findIndex(x=>x.id==body.id);
+          if (idx>=0) state.clientes[idx] = {...state.clientes[idx], ...body};
+          saveToLocal('clientes', state.clientes);
+        }
+      } else {
+        if (modoBackend) {
+          await fetch('/api/clientes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        } else {
+          const newId = Date.now();
+          state.clientes.unshift({ id:newId, ...body });
+          saveToLocal('clientes', state.clientes);
+        }
+      }
+      formCliente.reset();
+      await cargarDatos();
+    });
+
+    $('#btnLimpiarCliente').addEventListener('click', ()=> formCliente.reset());
+
+    async function editarCliente(id){
+      let c;
+      if (modoBackend) {
+        c = await fetch('/api/clientes/' + id).then(r=>r.json());
+      } else c = state.clientes.find(x=>x.id==id);
+      if (!c) return alert('Cliente no encontrado');
+      formCliente.id.value = c.id;
+      formCliente.nombre.value = c.nombre||'';
+      formCliente.ruc.value = c.ruc||'';
+      formCliente.telefono.value = c.telefono||'';
+      formCliente.email.value = c.email||'';
+      formCliente.direccion.value = c.direccion||'';
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    async function eliminarCliente(id){
+      if (!confirm('Eliminar cliente?')) return;
+      if (modoBackend) {
+        await fetch('/api/clientes/'+id, { method:'DELETE' });
+      } else {
+        state.clientes = state.clientes.filter(c=>c.id!=id);
+        saveToLocal('clientes', state.clientes);
+      }
+      await cargarDatos();
+    }
+
+    function renderClientesTable(){
+      const tbody = $('#tablaClientes tbody'); tbody.innerHTML = '';
+      state.clientes.forEach(c=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${c.id}</td><td>${c.nombre}</td><td>${c.ruc||''}</td><td>${c.telefono||''}</td>
+          <td class="flex"><button onclick="(function(){window.app.editarCliente(${c.id})})()">Editar</button>
+          <button style="background:#e74c3c;color:#fff;border-radius:6px;padding:6px 8px;margin-left:6px" onclick="(function(){window.app.eliminarCliente(${c.id})})()">Eliminar</button></td>`;
+        tbody.appendChild(tr);
+      });
+      $('#countClientes').innerText = String(state.clientes.length);
+    }
+
+    window.app.editarCliente = editarCliente;
+    window.app.eliminarCliente = eliminarCliente;
+
+    // --- SELECTS para ventas ---
+    function renderSelects(){
+      const selP = $('#selProducto'); selP.innerHTML = '<option value="">Seleccionar producto</option>';
+      state.productos.forEach(p=>{
+        selP.innerHTML += `<option value="${p.id}" data-precio="${p.precio}" data-stock="${p.stock}">${p.nombre} — Bs ${formatMoney(p.precio)} (stock:${p.stock})</option>`;
+      });
+      const selC = $('#selCliente'); selC.innerHTML = '<option value="">Consumidor Final</option>';
+      state.clientes.forEach(c=> selC.innerHTML += `<option value="${c.id}">${c.nombre}</option>`);
+    }
+
+    // --- VENTAS / CARRITO / FACTURAS ---
+    $('#btnAgregarCarrito').addEventListener('click', ()=>{
+      const sel = $('#selProducto'); const pid = sel.value;
+      if (!pid) return alert('Selecciona un producto');
+      const option = sel.options[sel.selectedIndex];
+      const nombre = option.text.split(' — ')[0];
+      const precio = parseFloat(option.dataset.precio || 0);
+      const stock = parseInt(option.dataset.stock || 0);
+      const cantidad = parseInt($('#cantidad').value) || 1;
+      if (cantidad > stock) return alert('Cantidad mayor a stock disponible');
+      state.carrito.push({ producto_id:pid, nombre, cantidad, precio_unitario:precio, subtotal: cantidad*precio });
+      renderCarrito();
+    });
+
+    function renderCarrito(){
+      const tbody = $('#tablaCarrito tbody'); tbody.innerHTML = '';
+      let total=0;
+      state.carrito.forEach((it,idx)=>{
+        total += it.subtotal;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${it.nombre}</td><td>${it.cantidad}</td><td>Bs ${formatMoney(it.precio_unitario)}</td><td>Bs ${formatMoney(it.subtotal)}</td>
+          <td><button onclick="(function(){window.app.eliminarItem(${idx})})()">X</button></td>`;
+        tbody.appendChild(tr);
+      });
+      $('#totalVenta').innerText = formatMoney(total);
+    }
+
+    window.app.eliminarItem = function(i){ state.carrito.splice(i,1); renderCarrito(); }
+
+    $('#btnVaciarCarrito').addEventListener('click', ()=>{ if(confirm('Vaciar carrito?')){ state.carrito=[]; renderCarrito(); } });
+
+    // Finalizar venta: crea factura (backend o local)
+    $('#formVenta').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      if (state.carrito.length===0) return alert('Carrito vacío');
+      const cliente_id = $('#selCliente').value || null;
+      const items = state.carrito.map(it=> ({ producto_id: parseInt(it.producto_id), cantidad: it.cantidad, precio_unitario: it.price || it.precio_unitario }));
+      if (modoBackend) {
+        // POST /api/facturas
+        const res = await fetch('/api/facturas', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ cliente_id, items }) });
+        const data = await res.json();
+        if (!data.success) return alert('Error al generar factura: ' + (data.error||''));
+        alert('Factura generada: ' + (data.numero || data.facturaId));
+        // recargar datos (stock cambiado)
+        state.carrito = [];
+        await cargarDatos();
+      } else {
+        // crear factura local: numero aleatorio
+        const numero = 'LF' + Date.now().toString().slice(-6);
+        const fecha = new Date().toISOString();
+        const total = state.carrito.reduce((s,i)=> s + i.subtotal, 0);
+        const factura = { id: Date.now(), numero, fecha, cliente_id, cliente: getClienteName(cliente_id), total, items:state.carrito.slice() };
+        state.facturas.unshift(factura);
+        saveToLocal('facturas', state.facturas);
+        // disminuir stock local
+        state.carrito.forEach(it=>{
+          const p = state.productos.find(x=>String(x.id) === String(it.producto_id));
+          if (p) { p.stock = (p.stock||0) - it.cantidad; }
+        });
+        saveToLocal('productos', state.productos);
+        // abrir vista factura en nueva pestaña con data (usaremos query id)
+        saveToLocal('lastInvoice', factura);
+        alert('Factura local generada: ' + numero);
+        window.open(location.origin + location.pathname + '?view=invoice&localid=' + factura.id, '_blank');
+        state.carrito = [];
+        renderCarrito();
+        renderProductosTable();
+        renderFacturasTable();
+      }
+    });
+
+    function getClienteName(id){
+      if (!id) return 'Consumidor Final';
+      const c = state.clientes.find(x=>String(x.id)===String(id));
+      return c ? c.nombre : 'Cliente';
+    }
+
+    function renderFacturasTable(){
+      const tbody = $('#tablaFacturas tbody'); tbody.innerHTML = '';
+      state.facturas.slice(0,30).forEach(f=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${f.id}</td><td>${f.numero||f.id}</td><td>${(new Date(f.fecha)).toLocaleString()}</td><td>${f.cliente||getClienteName(f.cliente_id)}</td><td>Bs ${formatMoney(f.total)}</td>
+          <td><button onclick="(function(){window.open(location.origin + location.pathname + '?view=invoice&localid=${f.id}','_blank')})()">Ver</button></td>`;
+        tbody.appendChild(tr);
+      });
+      $('#countFacturas').innerText = String(state.facturas.length);
+    }
+
+    // --- REPORTES ---
+    $('#btnGenerarVentas').addEventListener('click', async ()=>{
+      const desde = $('#rDesde').value || '1970-01-01';
+      const hasta = $('#rHasta').value || '9999-12-31';
+      if (modoBackend) {
+        const res = await fetch(`/api/reportes/ventas-por-fecha?desde=${desde}&hasta=${hasta}`);
+        const data = await res.json();
+        $('#repVentas').innerHTML = data.map(r=>`<div>${r.fecha}: Bs ${formatMoney(r.total)}</div>`).join('') || '<div>No hay ventas</div>';
+      } else {
+        // filtrar facturas locales por fecha
+        const rows = state.facturas.filter(f=>{
+          const d = (new Date(f.fecha)).toISOString().slice(0,10);
+          return d >= desde && d <= hasta;
+        }).reduce((acc,f)=>{
+          const day = (new Date(f.fecha)).toISOString().slice(0,10);
+          acc[day] = (acc[day]||0) + f.total; return acc;
+        }, {});
+        $('#repVentas').innerHTML = Object.keys(rows).sort().map(d=>`<div>${d}: Bs ${formatMoney(rows[d])}</div>`).join('') || '<div>No hay ventas</div>';
+      }
+    });
+
+    $('#btnTopProd').addEventListener('click', async ()=>{
+      if (modoBackend) {
+        const res = await fetch('/api/reportes/top-productos'); const data = await res.json();
+        $('#topProductos').innerHTML = data.map(p=>`<div>${p.nombre}: ${p.total_vendidos} unidades</div>`).join('');
+      } else {
+        // calcular top desde facturas locales
+        const counts = {};
+        state.facturas.forEach(f=>{
+          (f.items||[]).forEach(it=>{
+            counts[it.nombre] = (counts[it.nombre]||0) + it.cantidad;
+          });
+        });
+        const arr = Object.keys(counts).map(k=>({nombre:k,total:counts[k]})).sort((a,b)=>b.total-a.total).slice(0,10);
+        $('#topProductos').innerHTML = arr.map(p=>`<div>${p.nombre}: ${p.total} unidades</div>`).join('') || '<div>No hay ventas</div>';
+      }
+    });
+
+    // --- Utils & startup ---
+    function renderAllCounts(){
+      $('#countProductos').innerText = String(state.productos.length);
+      $('#countClientes').innerText = String(state.clientes.length);
+      $('#countFacturas').innerText = String(state.facturas.length);
+    }
+
+    // On load: detect backend -> load data -> bind events for invoice viewer
+    async function start(){
+      await detectBackend();
+      // load caches or seed demo if localStorage empty
+      if (!loadFromLocal('productos') && !modoBackend) {
+        // seed sample products/clients for demo
+        state.productos = [
+          {id:111, codigo:'P001', nombre:'Café 250g', descripcion:'Café molido', precio:5.00, stock:50},
+          {id:112, codigo:'P002', nombre:'Azúcar 1kg', descripcion:'Azúcar blanca', precio:2.00, stock:120},
+          {id:113, codigo:'P003', nombre:'Galletas', descripcion:'Pack 12 unidades', precio:3.50, stock:80}
+        ];
+        state.clientes = [{id:201,nombre:'Consumidor Final'},{id:202,nombre:'Comercial SRL',ruc:'80012345'}];
+        state.facturas = [];
+        saveToLocal('productos', state.productos); saveToLocal('clientes', state.clientes); saveToLocal('facturas', state.facturas);
+      }
+      await cargarDatos();
+      // Invoice viewer: if url ?view=invoice&localid=...
+      const params = new URLSearchParams(location.search);
+      if (params.get('view') === 'invoice' && params.get('localid')) {
+        const id = params.get('localid');
+        const inv = (state.facturas||[]).find(x=>String(x.id)===String(id)) || loadFromLocal('lastInvoice') || null;
+        if (inv) {
+          // render simple invoice in current page
+          document.body.innerHTML = `<main style="max-width:900px;margin:20px auto;"><h1>Factura ${inv.numero||inv.id}</h1>
+            <p>Fecha: ${new Date(inv.fecha).toLocaleString()}</p><p>Cliente: ${inv.cliente||inv.cliente_id||'Consumidor Final'}</p>
+            <table style="width:100%;border-collapse:collapse;"><thead style="background:#eee"><tr><th>Producto</th><th>Cant</th><th>PU</th><th>Subtotal</th></tr></thead><tbody>${
+              (inv.items||[]).map(it=>`<tr><td>${it.nombre}</td><td>${it.cantidad}</td><td>Bs ${formatMoney(it.precio_unitario)}</td><td>Bs ${formatMoney(it.subtotal)}</td></tr>`).join('')
+            }</tbody></table>
+            <h3>Total: Bs ${formatMoney(inv.total)}</h3>
+            <button onclick="window.print()">Imprimir</button> <button onclick="window.close()">Cerrar</button>
+            </main>`;
+        } else {
+          alert('Factura no encontrada');
+        }
+        return;
+      }
+    }
+
+    // start app
+    start();
+
+    // expose for debugging
+    window.__appState = state;
+  })();
+  </script>
+
+</body>
+</html>
